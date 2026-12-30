@@ -1337,6 +1337,7 @@
         "baseUrl": "URL asas",
         "healthStatus": "Kesihatan",
         "lastHealthUtc": "Terakhir disemak",
+        "healthIntervalSeconds": "Selang kekal sedia (saat)",
         "id": "ID"
       },
       "fields": {
@@ -1357,8 +1358,13 @@
         "supportsStreaming": "Menyokong penstriman",
         "maxConcurrency": "Permintaan serentak maksimum",
         "timeoutSeconds": "Tamat masa (saat)",
-        "maxRetries": "Cubaan semula maksimum"
+        "maxRetries": "Cubaan semula maksimum",
+        "healthIntervalSeconds": "Selang kekal sedia (saat)"
       },
+      "hints": {
+        "healthIntervalSeconds": "Biarkan kosong untuk menggunakan tetapan pelayan. 0 mematikan semakan berjadual."
+      },
+      "healthIntervalDefault": "Lalai pelayan",
       "errors": {
         "baseUrl": "Masukkan URL yang bermula dengan http:// atau https://."
       },
@@ -2878,6 +2884,7 @@
         "maxConcurrency": "Bilangan permintaan yang dihantar oleh Hugo ke titik akhir ini serentak.",
         "timeoutSeconds": "Tempoh maksimum satu permintaan model sebelum ia gagal.",
         "maxRetries": "Bilangan kali permintaan yang gagal dicuba semula sebelum berputus asa.",
+        "healthIntervalSeconds": "Kekerapan Hugo menghantar permintaan kecil kepada model ini, yang menyemak kesihatannya dan memastikan ia kekal dimuatkan. Mengatasi selang semakan kesihatan model seluruh pelayan. Ollama memunggah model terbiar selepas 5 minit secara lalai, jadi 240 mengekalkan model sentiasa sedia. Penyedia dihoskan mungkin mengenakan bayaran bagi setiap permintaan.",
         "healthStatus": "Hasil pengesahan terakhir atau semakan kesihatan latar belakang.",
         "lastHealthUtc": "Bila titik akhir terakhir disemak.",
         "sections": {

@@ -275,6 +275,9 @@ describe("model endpoints", () => {
       expect(endpoint.healthStatus).toBe("Unknown");
       const updated = await client.modelEndpoints.update(endpoint.id, { maxConcurrency: 2 });
       expect(updated.maxConcurrency).toBe(2);
+      expect(updated.healthIntervalSeconds ?? null).toBeNull();
+      expect((await client.modelEndpoints.update(endpoint.id, { healthIntervalSeconds: 240 })).healthIntervalSeconds).toBe(240);
+      expect((await client.modelEndpoints.update(endpoint.id, { healthIntervalSeconds: -1 })).healthIntervalSeconds ?? null).toBeNull();
       const validation = await client.modelEndpoints.validate(endpoint.id);
       expect(validation.success).toBe(false);
       expect((await client.modelEndpoints.get(endpoint.id)).healthStatus).toBe("Unhealthy");

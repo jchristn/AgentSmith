@@ -125,6 +125,10 @@ namespace Hugo.Core.Database.Ado
             v12.BuildVersion12();
             migrations.Add(new SchemaMigration(12, "Reusable versioned prompt documents and profile attachments", v12._Statements, v12._Columns));
 
+            SchemaBuilder v13 = new SchemaBuilder(catalog, dialect);
+            v13.BuildVersion13();
+            migrations.Add(new SchemaMigration(13, "Model endpoint health check interval override", v13._Statements, v13._Columns));
+
             return migrations;
         }
 
@@ -912,6 +916,11 @@ namespace Hugo.Core.Database.Ado
         private void BuildVersion8()
         {
             _Columns.Add(new SchemaColumnAddition("agent_profiles", "instruction_detail", "VARCHAR(16)"));
+        }
+
+        private void BuildVersion13()
+        {
+            _Columns.Add(new SchemaColumnAddition("model_endpoints", "health_interval_seconds", _Dialect.TypeInt));
         }
 
         private void BuildVersion12()

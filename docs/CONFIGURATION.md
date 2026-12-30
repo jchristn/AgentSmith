@@ -237,7 +237,7 @@ The gauge retains the last completed sweep while another runs. Resource changes 
 
 | Setting | Default | Range | Apply | Notes |
 |---|---|---|---|---|
-| `Models.HealthIntervalSeconds` | `300` | 0 to 86400 | Live | Background model endpoint health checks; 0 turns them off. |
+| `Models.HealthIntervalSeconds` | `300` | 0 to 86400 | Live | Background model endpoint health checks; 0 turns them off. A model endpoint overrides this with its own `healthIntervalSeconds` (**Keep-warm interval** in the dashboard), even when this is 0. |
 
 ### Protocol surfaces
 

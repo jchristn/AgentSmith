@@ -62,6 +62,31 @@ function api(history = vi.fn().mockResolvedValue(records)) {
 
 const t = (key) => i18n.t(key);
 
+describe('model keep-warm interval', () => {
+  it('edits, disables, and clears the per-endpoint override', async () => {
+    const client = api();
+    client.listModelEndpoints.mockResolvedValue({ items: [{ ...endpoint, healthIntervalSeconds: 240 }], totalCount: 1 });
+    const { container } = render(withContext(<ResourceView config={modelsConfig} />, client));
+    await screen.findByText(endpoint.name);
+    for (const [entered, sent] of [
+      ['120', 120],
+      ['0', 0],
+      ['', -1]
+    ]) {
+      fireEvent.click(container.querySelector('.data-table tbody tr'));
+      const editor = screen.getByRole('dialog');
+      const input = within(editor).getByLabelText(t('resources.models.fields.healthIntervalSeconds'), { exact: false });
+      expect(input.value).toBe('240');
+      expect(input.placeholder).toBe(t('resources.models.healthIntervalDefault'));
+      expect(editor.textContent).toContain(t('resources.models.hints.healthIntervalSeconds'));
+      fireEvent.change(input, { target: { value: entered } });
+      fireEvent.click(within(editor).getByRole('button', { name: t('common.actions.save'), exact: true }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+      expect(client.updateModelEndpoint.mock.lastCall).toEqual(expect.arrayContaining([expect.objectContaining({ healthIntervalSeconds: sent })]));
+    }
+  });
+});
+
 describe('separate model editing and health inspection', () => {
   it('opens the real endpoint editor without health requests, then opens health from its row action', async () => {
     const client = api();

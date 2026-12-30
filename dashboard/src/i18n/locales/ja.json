@@ -1337,6 +1337,7 @@
         "baseUrl": "ベース URL",
         "healthStatus": "状態",
         "lastHealthUtc": "最終確認",
+        "healthIntervalSeconds": "ウォーム維持間隔 (秒)",
         "id": "ID"
       },
       "fields": {
@@ -1357,8 +1358,13 @@
         "supportsStreaming": "ストリーミングに対応",
         "maxConcurrency": "最大同時リクエスト数",
         "timeoutSeconds": "タイムアウト (秒)",
-        "maxRetries": "最大再試行回数"
+        "maxRetries": "最大再試行回数",
+        "healthIntervalSeconds": "ウォーム維持間隔 (秒)"
       },
+      "hints": {
+        "healthIntervalSeconds": "空欄にするとサーバー設定を使用します。0 にすると定期チェックを無効にします。"
+      },
+      "healthIntervalDefault": "サーバーの既定値",
       "errors": {
         "baseUrl": "http:// または https:// で始まる URL を入力してください。"
       },
@@ -2878,6 +2884,7 @@
         "maxConcurrency": "Hugo がこのエンドポイントに同時に送信するリクエスト数です。",
         "timeoutSeconds": "1 回のモデルリクエストが失敗とみなされるまでの時間です。",
         "maxRetries": "失敗したリクエストをあきらめるまでに再試行する回数です。",
+        "healthIntervalSeconds": "Hugo がこのモデルに小さなリクエストを送信する間隔です。ヘルスチェックを行い、モデルを読み込まれた状態に保ちます。サーバー全体のモデルヘルスチェック間隔より優先されます。Ollama は既定で 5 分間使用されないモデルをアンロードするため、240 にするとモデルをウォーム状態に保てます。ホスト型プロバイダーではリクエストごとに課金される場合があります。",
         "healthStatus": "前回の検証またはバックグラウンドのヘルスチェックの結果です。",
         "lastHealthUtc": "エンドポイントを最後に確認した日時です。",
         "sections": {

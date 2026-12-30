@@ -30,4 +30,9 @@
     <EmbeddedResource Include="Instructions\**\*.md" />
   </ItemGroup>
 
+  <!-- Transitive security pin (CVE-2026-118747). -->
+  <ItemGroup>
+    <PackageReference Include="System.Formats.Cbor" Version="9.0.24" />
+  </ItemGroup>
+
 </Project>

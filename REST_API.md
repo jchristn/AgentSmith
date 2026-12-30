@@ -7701,6 +7701,8 @@ Model endpoints are the inference and embedding providers Hugo's own loop calls:
 
 `validate` sends a tiny prompt and records latency and health. Treat its `success` field, not its status code, as the answer: an unreachable provider is a successful validation request that reports failure. Every validation and every background sweep (`Models.HealthIntervalSeconds`) adds a row to the endpoint's health history.
 
+The sweep checks each active endpoint on its own `healthIntervalSeconds`, or on `Models.HealthIntervalSeconds` when it has none. Because a check is a real request to the model, a short interval also keeps the model warm: Ollama unloads an idle model after 5 minutes by default, so 240 holds it in memory. Hosted providers may bill each request. The field is absent from responses when the endpoint inherits the server setting.
+
 Names are labels, so they are lenient: 1 to 128 characters of letters, digits, spaces, and `. _ - : / @`, starting with a letter or digit (`llama3:8b` and `ollama:llama3/8b @lab` are fine). Profiles reference endpoints by ID.
 
 | Method | Path | Summary |
@@ -7734,7 +7736,7 @@ Model endpoints in the tenant with their last health result. Filter with `kind`,
 
 **Status codes:** 200 OK, 401 Not authenticated, 403 Forbidden.
 
-**Response fields:** `success`, `maxResults`, `skip`, `totalRecords`, `recordsRemaining`, `endOfResults`, `timestampUtc`, `objects`, `objects[].id`, `objects[].tenantId`, `objects[].name`, `objects[].kind`, `objects[].provider`, `objects[].baseUrl`, `objects[].model`, `objects[].apiKeySecretId`, `objects[].apiKeySecretField`, `objects[].region`, `objects[].deploymentName`, `objects[].apiVersion`, `objects[].contextWindowTokens`, `objects[].maxOutputTokens`, `objects[].supportsTools`, `objects[].supportsStreaming`, `objects[].embeddingDimensions`, `objects[].maxConcurrency`, `objects[].timeoutSeconds`, `objects[].maxRetries`, `objects[].healthStatus`, `objects[].lastHealthUtc`, `objects[].lastHealthMessage`, `objects[].active`, `objects[].createdUtc`, `objects[].lastUpdateUtc`.
+**Response fields:** `success`, `maxResults`, `skip`, `totalRecords`, `recordsRemaining`, `endOfResults`, `timestampUtc`, `objects`, `objects[].id`, `objects[].tenantId`, `objects[].name`, `objects[].kind`, `objects[].provider`, `objects[].baseUrl`, `objects[].model`, `objects[].apiKeySecretId`, `objects[].apiKeySecretField`, `objects[].region`, `objects[].deploymentName`, `objects[].apiVersion`, `objects[].contextWindowTokens`, `objects[].maxOutputTokens`, `objects[].supportsTools`, `objects[].supportsStreaming`, `objects[].embeddingDimensions`, `objects[].maxConcurrency`, `objects[].timeoutSeconds`, `objects[].maxRetries`, `objects[].healthIntervalSeconds`, `objects[].healthStatus`, `objects[].lastHealthUtc`, `objects[].lastHealthMessage`, `objects[].active`, `objects[].createdUtc`, `objects[].lastUpdateUtc`.
 
 Example:
 
@@ -7807,11 +7809,12 @@ Create an inference endpoint. Names are 1 to 128 characters: letters, digits, sp
 | `maxConcurrency` | integer | Concurrent calls. Default 4. |
 | `timeoutSeconds` | integer | Default 120. |
 | `maxRetries` | integer | Default 2. |
+| `healthIntervalSeconds` | integer | Seconds between background health checks of this endpoint (0 to 86400), overriding `Models.HealthIntervalSeconds`. Each check sends a tiny request, which keeps the model loaded. 0 turns scheduled checks off; a negative value clears the override; omitted leaves it unchanged. Default: inherit the server setting. |
 | `active` | boolean | Default true. |
 
 **Status codes:** 201 Created, 400 Validation failed, 401 Not authenticated, 403 Forbidden, 409 Conflict.
 
-**Response fields:** `id`, `tenantId`, `name`, `kind`, `provider`, `baseUrl`, `model`, `apiKeySecretId`, `apiKeySecretField`, `region`, `deploymentName`, `apiVersion`, `contextWindowTokens`, `maxOutputTokens`, `supportsTools`, `supportsStreaming`, `embeddingDimensions`, `maxConcurrency`, `timeoutSeconds`, `maxRetries`, `healthStatus`, `lastHealthUtc`, `lastHealthMessage`, `active`, `createdUtc`, `lastUpdateUtc`.
+**Response fields:** `id`, `tenantId`, `name`, `kind`, `provider`, `baseUrl`, `model`, `apiKeySecretId`, `apiKeySecretField`, `region`, `deploymentName`, `apiVersion`, `contextWindowTokens`, `maxOutputTokens`, `supportsTools`, `supportsStreaming`, `embeddingDimensions`, `maxConcurrency`, `timeoutSeconds`, `maxRetries`, `healthIntervalSeconds`, `healthStatus`, `lastHealthUtc`, `lastHealthMessage`, `active`, `createdUtc`, `lastUpdateUtc`.
 
 Example:
 
@@ -7875,6 +7878,7 @@ Run the same check as `validate` on settings that are not saved yet (the body is
 | `maxConcurrency` | integer | Concurrent calls. Default 4. |
 | `timeoutSeconds` | integer | Default 120. |
 | `maxRetries` | integer | Default 2. |
+| `healthIntervalSeconds` | integer | Seconds between background health checks of this endpoint (0 to 86400), overriding `Models.HealthIntervalSeconds`. Each check sends a tiny request, which keeps the model loaded. 0 turns scheduled checks off; a negative value clears the override; omitted leaves it unchanged. Default: inherit the server setting. |
 | `active` | boolean | Default true. |
 
 **Status codes:** 200 OK, 400 Validation failed, 401 Not authenticated, 403 Forbidden.
@@ -7916,7 +7920,7 @@ One endpoint.
 
 **Status codes:** 200 OK, 401 Not authenticated, 403 Forbidden, 404 Not found.
 
-**Response fields:** `id`, `tenantId`, `name`, `kind`, `provider`, `baseUrl`, `model`, `apiKeySecretId`, `apiKeySecretField`, `region`, `deploymentName`, `apiVersion`, `contextWindowTokens`, `maxOutputTokens`, `supportsTools`, `supportsStreaming`, `embeddingDimensions`, `maxConcurrency`, `timeoutSeconds`, `maxRetries`, `healthStatus`, `lastHealthUtc`, `lastHealthMessage`, `active`, `createdUtc`, `lastUpdateUtc`.
+**Response fields:** `id`, `tenantId`, `name`, `kind`, `provider`, `baseUrl`, `model`, `apiKeySecretId`, `apiKeySecretField`, `region`, `deploymentName`, `apiVersion`, `contextWindowTokens`, `maxOutputTokens`, `supportsTools`, `supportsStreaming`, `embeddingDimensions`, `maxConcurrency`, `timeoutSeconds`, `maxRetries`, `healthIntervalSeconds`, `healthStatus`, `lastHealthUtc`, `lastHealthMessage`, `active`, `createdUtc`, `lastUpdateUtc`.
 
 Example:
 
@@ -7982,11 +7986,12 @@ Partial update.
 | `maxConcurrency` | integer | Concurrent calls. Default 4. |
 | `timeoutSeconds` | integer | Default 120. |
 | `maxRetries` | integer | Default 2. |
+| `healthIntervalSeconds` | integer | Seconds between background health checks of this endpoint (0 to 86400), overriding `Models.HealthIntervalSeconds`. Each check sends a tiny request, which keeps the model loaded. 0 turns scheduled checks off; a negative value clears the override; omitted leaves it unchanged. Default: inherit the server setting. |
 | `active` | boolean | Default true. |
 
 **Status codes:** 200 OK, 400 Validation failed, 401 Not authenticated, 403 Forbidden, 404 Not found.
 
-**Response fields:** `id`, `tenantId`, `name`, `kind`, `provider`, `baseUrl`, `model`, `apiKeySecretId`, `apiKeySecretField`, `region`, `deploymentName`, `apiVersion`, `contextWindowTokens`, `maxOutputTokens`, `supportsTools`, `supportsStreaming`, `embeddingDimensions`, `maxConcurrency`, `timeoutSeconds`, `maxRetries`, `healthStatus`, `lastHealthUtc`, `lastHealthMessage`, `active`, `createdUtc`, `lastUpdateUtc`.
+**Response fields:** `id`, `tenantId`, `name`, `kind`, `provider`, `baseUrl`, `model`, `apiKeySecretId`, `apiKeySecretField`, `region`, `deploymentName`, `apiVersion`, `contextWindowTokens`, `maxOutputTokens`, `supportsTools`, `supportsStreaming`, `embeddingDimensions`, `maxConcurrency`, `timeoutSeconds`, `maxRetries`, `healthIntervalSeconds`, `healthStatus`, `lastHealthUtc`, `lastHealthMessage`, `active`, `createdUtc`, `lastUpdateUtc`.
 
 Example:
 
@@ -7994,7 +7999,7 @@ Example:
 curl -s -X PUT "$HUGO/v1.0/api/model-endpoints/mep_mv93ioio_pZjmchLfpNQgWS1aZ9h" \
   -H "Authorization: Bearer $TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"maxConcurrency": 2, "timeoutSeconds": 90}'
+  -d '{"maxConcurrency": 2, "timeoutSeconds": 90, "healthIntervalSeconds": 240}'
 ```
 
 Response (200):
@@ -8015,6 +8020,7 @@ Response (200):
   "maxConcurrency": 2,
   "timeoutSeconds": 90,
   "maxRetries": 2,
+  "healthIntervalSeconds": 240,
   "healthStatus": "Unknown",
   "active": true,
   "createdUtc": "2026-10-15T05:26:08.545573Z",

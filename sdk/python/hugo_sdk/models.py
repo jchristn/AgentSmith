@@ -1176,6 +1176,8 @@ class ModelEndpoint(Model):
     max_concurrency: Optional[int] = None
     timeout_seconds: Optional[int] = None
     max_retries: Optional[int] = None
+    #: Seconds between keep-warm health checks. None inherits Models.HealthIntervalSeconds; 0 is off. Send -1 to clear.
+    health_interval_seconds: Optional[int] = None
     health_status: Optional[str] = None
     last_health_utc: Optional[datetime] = None
     last_health_message: Optional[str] = None

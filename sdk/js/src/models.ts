@@ -971,6 +971,11 @@ export interface ModelEndpoint extends Entity {
   maxConcurrency?: number;
   timeoutSeconds?: number;
   maxRetries?: number;
+  /**
+   * Seconds between background health checks (keep-warm requests), overriding the server's Models.HealthIntervalSeconds.
+   * Absent inherits the server setting; 0 turns scheduled checks off. In a request, a negative value clears the override.
+   */
+  healthIntervalSeconds?: number;
   healthStatus?: HealthStatus;
   lastHealthUtc?: string;
   lastHealthMessage?: string;

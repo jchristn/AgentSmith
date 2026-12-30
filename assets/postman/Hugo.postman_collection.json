@@ -7456,7 +7456,7 @@
                 "model-endpoints"
               ]
             },
-            "description": "Create an inference endpoint. Names are 1 to 128 characters: letters, digits, spaces, and `. _ - : / @`, starting with a letter or digit, so `llama3.1:8b @ ollama` is fine. Provider is one of Ollama, OpenAI, OpenAICompatible, Anthropic, Gemini, AzureOpenAI, Bedrock, VertexAI, VoyageAI. API keys are referenced as vault secrets (`apiKeySecretId`, `apiKeySecretField`), never stored on the endpoint.",
+            "description": "Create an inference endpoint. Names are 1 to 128 characters: letters, digits, spaces, and `. _ - : / @`, starting with a letter or digit, so `llama3.1:8b @ ollama` is fine. Provider is one of Ollama, OpenAI, OpenAICompatible, Anthropic, Gemini, AzureOpenAI, Bedrock, VertexAI, VoyageAI. API keys are referenced as vault secrets (`apiKeySecretId`, `apiKeySecretField`), never stored on the endpoint. `healthIntervalSeconds` overrides `Models.HealthIntervalSeconds` for this endpoint and keeps the model warm; 0 turns scheduled checks off and a negative value clears the override.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"name\": \"local-model\",\n  \"kind\": \"Inference\",\n  \"provider\": \"OpenAICompatible\",\n  \"baseUrl\": \"{{modelBaseUrlOrPlaceholder}}\",\n  \"model\": \"{{modelName}}\",\n  \"contextWindowTokens\": 32768,\n  \"supportsTools\": true,\n  \"supportsStreaming\": true\n}",
@@ -7662,7 +7662,7 @@
             "description": "Partial update.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"maxConcurrency\": 2,\n  \"timeoutSeconds\": 90\n}",
+              "raw": "{\n  \"maxConcurrency\": 2,\n  \"timeoutSeconds\": 90,\n  \"healthIntervalSeconds\": 240\n}",
               "options": {
                 "raw": {
                   "language": "json"

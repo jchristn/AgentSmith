@@ -22,7 +22,7 @@ namespace Hugo.Core.Database.Ado
 
         private readonly AdoDatabaseDriver _Driver;
         private readonly string _Table;
-        private static readonly string _Columns = "id, tenant_id, name, kind, provider, base_url, model, api_key_secret_id, api_key_secret_field, region, deployment_name, api_version, context_window_tokens, max_output_tokens, supports_tools, supports_streaming, embedding_dimensions, max_concurrency, timeout_seconds, max_retries, health_status, last_health_utc, last_health_message, active, created_utc, last_update_utc";
+        private static readonly string _Columns = "id, tenant_id, name, kind, provider, base_url, model, api_key_secret_id, api_key_secret_field, region, deployment_name, api_version, context_window_tokens, max_output_tokens, supports_tools, supports_streaming, embedding_dimensions, max_concurrency, timeout_seconds, max_retries, health_interval_seconds, health_status, last_health_utc, last_health_message, active, created_utc, last_update_utc";
 
         #endregion
 
@@ -208,6 +208,7 @@ namespace Hugo.Core.Database.Ado
             obj.MaxConcurrency = AdoConverters.Int(reader, "max_concurrency");
             obj.TimeoutSeconds = AdoConverters.Int(reader, "timeout_seconds");
             obj.MaxRetries = AdoConverters.Int(reader, "max_retries");
+            obj.HealthIntervalSeconds = AdoConverters.NullableInt(reader, "health_interval_seconds");
             obj.HealthStatus = AdoConverters.Enum(reader, "health_status", ModelHealthStatusEnum.Unknown);
             obj.LastHealthUtc = AdoConverters.NullableDate(reader, "last_health_utc");
             obj.LastHealthMessage = AdoConverters.NullableStr(reader, "last_health_message");
@@ -243,6 +244,7 @@ namespace Hugo.Core.Database.Ado
             AdoDatabaseDriver.Add(command, "max_concurrency", obj.MaxConcurrency);
             AdoDatabaseDriver.Add(command, "timeout_seconds", obj.TimeoutSeconds);
             AdoDatabaseDriver.Add(command, "max_retries", obj.MaxRetries);
+            AdoDatabaseDriver.Add(command, "health_interval_seconds", obj.HealthIntervalSeconds);
             AdoDatabaseDriver.Add(command, "health_status", obj.HealthStatus.ToString());
             AdoDatabaseDriver.Add(command, "last_health_utc", obj.LastHealthUtc);
             AdoDatabaseDriver.Add(command, "last_health_message", obj.LastHealthMessage);

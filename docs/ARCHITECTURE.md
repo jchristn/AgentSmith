@@ -130,7 +130,7 @@ A handful of jobs run inside the server process:
 |---|---|
 | Retention | Prunes request history, audit records, and expired sessions by the retention settings, hourly. |
 | Approval expiry | Expires pending approvals past `Approvals.ExpirySeconds`. |
-| Model health | Checks each model endpoint every `Models.HealthIntervalSeconds` and records its health. |
+| Model health | Checks each model endpoint when its own `healthIntervalSeconds`, or else `Models.HealthIntervalSeconds`, has elapsed since its last check, and records its health. Up to four checks run at once. |
 | Session eviction | Closes idle pooled connector sessions. |
 | Invocation recorder | Persists executed tool invocation records off the request path. |
 | A2A recovery | At startup, marks A2A tasks left unfinished by a previous process as failed. |

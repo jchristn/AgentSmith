@@ -1345,6 +1345,7 @@
         "baseUrl": "URL de base",
         "healthStatus": "État de santé",
         "lastHealthUtc": "Dernière vérification",
+        "healthIntervalSeconds": "Intervalle de maintien à chaud (secondes)",
         "id": "ID"
       },
       "fields": {
@@ -1365,8 +1366,13 @@
         "supportsStreaming": "Prend en charge le streaming",
         "maxConcurrency": "Nombre maximal de requêtes simultanées",
         "timeoutSeconds": "Délai d'expiration (secondes)",
-        "maxRetries": "Nombre maximal de nouvelles tentatives"
+        "maxRetries": "Nombre maximal de nouvelles tentatives",
+        "healthIntervalSeconds": "Intervalle de maintien à chaud (secondes)"
       },
+      "hints": {
+        "healthIntervalSeconds": "Laissez vide pour utiliser le réglage du serveur. 0 désactive les vérifications planifiées."
+      },
+      "healthIntervalDefault": "Valeur du serveur",
       "errors": {
         "baseUrl": "Saisissez une URL commençant par http:// ou https://."
       },
@@ -2898,6 +2904,7 @@
         "maxConcurrency": "Le nombre de requêtes que Hugo envoie simultanément à ce point de terminaison.",
         "timeoutSeconds": "La durée maximale d'une requête de modèle avant échec.",
         "maxRetries": "Le nombre de nouvelles tentatives d'une requête en échec avant abandon.",
+        "healthIntervalSeconds": "Fréquence à laquelle Hugo envoie à ce modèle une toute petite requête, qui vérifie sa santé et le garde chargé. Remplace l'intervalle de vérification des modèles défini pour le serveur. Ollama décharge par défaut les modèles inactifs après 5 minutes ; 240 garde donc un modèle à chaud. Les fournisseurs hébergés peuvent facturer chaque requête.",
         "healthStatus": "Résultat de la dernière validation ou vérification de santé en arrière-plan.",
         "lastHealthUtc": "Date de la dernière vérification du point de terminaison.",
         "sections": {

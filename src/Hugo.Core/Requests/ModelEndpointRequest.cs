@@ -101,6 +101,13 @@ namespace Hugo.Core.Requests
         public int? MaxRetries { get; set; } = null;
 
         /// <summary>
+        /// Seconds between background health checks (keep-warm requests) of this endpoint, overriding
+        /// Models.HealthIntervalSeconds. 0 turns scheduled checks off; a negative value clears the override so the server
+        /// setting applies again. Null leaves it unchanged. Maximum 86400; larger values are clamped.
+        /// </summary>
+        public int? HealthIntervalSeconds { get; set; } = null;
+
+        /// <summary>
         /// Whether the endpoint is active.
         /// </summary>
         public bool? Active { get; set; } = null;

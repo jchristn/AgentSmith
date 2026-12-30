@@ -742,7 +742,9 @@ function modelEndpointBody(d) {
     embeddingDimensions: d.embeddingDimensions ?? null,
     maxConcurrency: d.maxConcurrency ?? null,
     timeoutSeconds: d.timeoutSeconds ?? null,
-    maxRetries: d.maxRetries ?? null
+    maxRetries: d.maxRetries ?? null,
+    // An omitted value leaves the stored override alone, so a blank field sends -1, which clears it.
+    healthIntervalSeconds: d.healthIntervalSeconds ?? -1
   };
 }
 
@@ -790,7 +792,8 @@ export const modelsConfig = {
     embeddingDimensions: null,
     maxConcurrency: 4,
     timeoutSeconds: 120,
-    maxRetries: 2
+    maxRetries: 2,
+    healthIntervalSeconds: null
   }),
   columns: (ctx) => {
     const { t, i18n } = ctx;
@@ -822,6 +825,10 @@ export const modelsConfig = {
         { csv: (r) => r.healthStatus }
       ),
       col('models', t, 'lastHealthUtc', (r) => timeCell(r.lastHealthUtc, i18n, t('common.generic.never'))),
+      col('models', t, 'healthIntervalSeconds', (r) => r.healthIntervalSeconds ?? t('resources.models.healthIntervalDefault'), {
+        defaultHidden: true,
+        csv: (r) => r.healthIntervalSeconds ?? ''
+      }),
       idCol('models', t)
     ];
   },
@@ -864,6 +871,7 @@ export const modelsConfig = {
     field('models', t, 'maxConcurrency', 'number', { min: 1, max: 256 }),
     field('models', t, 'timeoutSeconds', 'number', { min: 1, max: 3600 }),
     field('models', t, 'maxRetries', 'number', { min: 0, max: 10 }),
+    field('models', t, 'healthIntervalSeconds', 'number', { min: 0, max: 86400, placeholder: t('resources.models.healthIntervalDefault') }),
     section('models', t, 'validation'),
     {
       name: 'validateDraft',

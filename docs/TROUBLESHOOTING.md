@@ -182,6 +182,10 @@ Read `error` and `problems`; they name the base URL, model, or key problem. The 
 
 Chat, A2A, and the OpenAI-compatible endpoint all need the profile to have an inference endpoint. MCP raw tools do not, because the caller's model drives. A turn that hits the profile's `maxIterations` (12) is forced to answer without more tool calls.
 
+### The first answer after a quiet period is slow
+
+The provider probably unloaded the model. Ollama does this after 5 idle minutes by default. Edit the model endpoint and set **Keep-warm interval** below that (240 works for Ollama); Hugo then sends the model a tiny request on that schedule. The setting applies per endpoint and overrides `Models.HealthIntervalSeconds`.
+
 ## Telemetry and ports
 
 The server listens on `Rest.Port` (8800). Prometheus metrics come from a separate listener on `Telemetry.PrometheusHostname:PrometheusPort` (127.0.0.1:9464 by default), relayed at `/metrics` on the main port while `Telemetry.ServeMetricsOnServicePort` is true; `/metrics` answers 503 `MetricsUnavailable` when that listener is off. Traces go to `Telemetry.OtlpEndpoint` only when `Telemetry.OtlpEnable` is true (setting `HUGO_OTLP_ENDPOINT` turns it on). If two Hugo processes run on one machine, give each its own `PrometheusPort` or the second one cannot start its listener. [`TELEMETRY.md`](TELEMETRY.md) and [`GRAFANA.md`](GRAFANA.md) cover the metrics and dashboards.

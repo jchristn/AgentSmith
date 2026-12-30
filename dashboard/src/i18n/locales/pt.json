@@ -1345,6 +1345,7 @@
         "baseUrl": "URL base",
         "healthStatus": "Integridade",
         "lastHealthUtc": "Última verificação",
+        "healthIntervalSeconds": "Intervalo para manter ativo (segundos)",
         "id": "ID"
       },
       "fields": {
@@ -1365,8 +1366,13 @@
         "supportsStreaming": "Suporta streaming",
         "maxConcurrency": "Máximo de requisições simultâneas",
         "timeoutSeconds": "Tempo limite (segundos)",
-        "maxRetries": "Máximo de novas tentativas"
+        "maxRetries": "Máximo de novas tentativas",
+        "healthIntervalSeconds": "Intervalo para manter ativo (segundos)"
       },
+      "hints": {
+        "healthIntervalSeconds": "Deixe em branco para usar a configuração do servidor. 0 desativa as verificações agendadas."
+      },
+      "healthIntervalDefault": "Padrão do servidor",
       "errors": {
         "baseUrl": "Informe uma URL que comece com http:// ou https://."
       },
@@ -2898,6 +2904,7 @@
         "maxConcurrency": "Quantas requisições o Hugo envia a este endpoint ao mesmo tempo.",
         "timeoutSeconds": "Quanto tempo uma requisição ao modelo pode levar antes de falhar.",
         "maxRetries": "Quantas vezes uma requisição com falha é repetida antes de desistir.",
+        "healthIntervalSeconds": "Com que frequência o Hugo envia a este modelo uma requisição mínima, que verifica sua integridade e o mantém carregado. Substitui o intervalo de verificação de modelos de todo o servidor. Por padrão, o Ollama descarrega modelos inativos após 5 minutos, portanto 240 mantém o modelo ativo. Provedores hospedados podem cobrar cada requisição.",
         "healthStatus": "Resultado da última validação ou verificação de integridade em segundo plano.",
         "lastHealthUtc": "Quando o endpoint foi verificado pela última vez.",
         "sections": {

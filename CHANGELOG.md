@@ -26,6 +26,8 @@ Everything below is new in this release. The images are `jchristn77/hugo-server:
 
 ### Dashboard
 
+- Model endpoints have a **Keep-warm interval** that overrides the server-wide `Models.HealthIntervalSeconds` for one model. Blank inherits the server setting and 0 turns scheduled checks off. REST and all three SDKs expose it as `healthIntervalSeconds`. Migration 13 adds the column; existing endpoints keep inheriting.
+
 - Conversation selection checkboxes keep a fixed compact size so the global full-width input rule cannot hide chat titles. Layout checks cover long names at desktop and phone widths in light and dark themes.
 
 - Chat conversation lists support selection and bulk deletion with a confirmation modal listing titles and copyable IDs. Failed deletions remain selected, active turns are not cancelled automatically, and deleting the open chat returns to a new conversation.

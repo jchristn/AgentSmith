@@ -461,6 +461,12 @@ namespace Test.Automated.Suites
                     update.MaxConcurrency = 2;
                     ModelEndpoint updated = await c.ModelEndpoints.UpdateAsync(endpoint.Id, update).ConfigureAwait(false);
                     Check.Equal(2, updated.MaxConcurrency, "max concurrency");
+                    Check.True(updated.HealthIntervalSeconds == null, "health interval inherits by default");
+                    ModelEndpointRequest warm = new ModelEndpointRequest();
+                    warm.HealthIntervalSeconds = 240;
+                    Check.True((await c.ModelEndpoints.UpdateAsync(endpoint.Id, warm).ConfigureAwait(false)).HealthIntervalSeconds == 240, "health interval override");
+                    warm.HealthIntervalSeconds = -1;
+                    Check.True((await c.ModelEndpoints.UpdateAsync(endpoint.Id, warm).ConfigureAwait(false)).HealthIntervalSeconds == null, "health interval override cleared");
                     ModelValidationResult validation = await c.ModelEndpoints.ValidateAsync(endpoint.Id).ConfigureAwait(false);
                     Check.True(!validation.Success, "closed port fails validation");
                     ModelEndpoint after = await c.ModelEndpoints.GetAsync(endpoint.Id).ConfigureAwait(false);

@@ -1337,6 +1337,7 @@
         "baseUrl": "Basis-URL",
         "healthStatus": "Zustand",
         "lastHealthUtc": "Zuletzt geprüft",
+        "healthIntervalSeconds": "Warmhalteintervall (Sekunden)",
         "id": "ID"
       },
       "fields": {
@@ -1357,8 +1358,13 @@
         "supportsStreaming": "Unterstützt Streaming",
         "maxConcurrency": "Maximale gleichzeitige Anfragen",
         "timeoutSeconds": "Zeitlimit (Sekunden)",
-        "maxRetries": "Maximale Wiederholungen"
+        "maxRetries": "Maximale Wiederholungen",
+        "healthIntervalSeconds": "Warmhalteintervall (Sekunden)"
       },
+      "hints": {
+        "healthIntervalSeconds": "Leer lassen, um die Servereinstellung zu verwenden. 0 schaltet geplante Prüfungen aus."
+      },
+      "healthIntervalDefault": "Serverstandard",
       "errors": {
         "baseUrl": "Geben Sie eine URL ein, die mit http:// oder https:// beginnt."
       },
@@ -2878,6 +2884,7 @@
         "maxConcurrency": "Wie viele Anfragen Hugo gleichzeitig an diesen Endpunkt sendet.",
         "timeoutSeconds": "Wie lange eine Modellanfrage dauern darf, bevor sie fehlschlägt.",
         "maxRetries": "Wie oft eine fehlgeschlagene Anfrage wiederholt wird, bevor aufgegeben wird.",
+        "healthIntervalSeconds": "Wie oft Hugo diesem Modell eine winzige Anfrage sendet, die den Zustand prüft und das Modell geladen hält. Überschreibt das serverweite Intervall der Modell-Zustandsprüfung. Ollama entlädt inaktive Modelle standardmäßig nach 5 Minuten, daher hält 240 ein Modell warm. Gehostete Anbieter können jede Anfrage berechnen.",
         "healthStatus": "Ergebnis der letzten Validierung oder Hintergrund-Zustandsprüfung.",
         "lastHealthUtc": "Wann der Endpunkt zuletzt geprüft wurde.",
         "sections": {

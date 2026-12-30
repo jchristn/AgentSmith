@@ -1,6 +1,7 @@
 namespace Hugo.Server.Services
 {
     using System;
+    using System.Collections.Concurrent;
     using System.Collections.Generic;
     using System.Linq;
     using System.Net.Http;
@@ -63,6 +64,22 @@ namespace Hugo.Server.Services
             }
         }
 
+        /// <summary>
+        /// Scheduled health checks that may run at once, so an endpoint that is timing out does not hold up the
+        /// keep-warm checks of the others. Minimum 1, maximum 64, default 4.
+        /// </summary>
+        public int HealthCheckConcurrency
+        {
+            get
+            {
+                return _HealthCheckConcurrency;
+            }
+            set
+            {
+                _HealthCheckConcurrency = Math.Clamp(value, 1, 64);
+            }
+        }
+
         #endregion
 
         #region Private-Members
@@ -74,7 +91,9 @@ namespace Hugo.Server.Services
         private readonly AuditService _Audit;
         private readonly HugoLog _Logging;
         private readonly EventHub? _Events;
+        private readonly ConcurrentDictionary<string, DateTime> _LastAttempts = new ConcurrentDictionary<string, DateTime>(StringComparer.Ordinal);
         private int _HealthHistoryLimit = 100;
+        private int _HealthCheckConcurrency = 4;
 
         #endregion
 
@@ -339,7 +358,51 @@ namespace Hugo.Server.Services
         }
 
         /// <summary>
-        /// Check every active endpoint once and record its health (P6.6).
+        /// Check the active endpoints whose interval has elapsed and record their health. An endpoint's own
+        /// HealthIntervalSeconds wins over the default, including when the default is 0. The interval counts from the
+        /// last recorded check (validations included), or from creation for an endpoint never checked, so overdue
+        /// endpoints are checked promptly after a restart.
+        /// </summary>
+        /// <param name="defaultIntervalSeconds">Interval for endpoints without an override (Models.HealthIntervalSeconds); 0 or less leaves them unchecked.</param>
+        /// <param name="token">Cancellation token.</param>
+        /// <returns>Endpoints checked and when the next one is due.</returns>
+        public async Task<ModelHealthSweepResult> SweepDueAsync(int defaultIntervalSeconds, CancellationToken token)
+        {
+            ModelHealthSweepResult result = new ModelHealthSweepResult();
+            List<ModelEndpoint> active = await _Database.ModelEndpoints.ListActiveAsync(token).ConfigureAwait(false);
+            HashSet<string> activeIds = active.Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
+            foreach (string id in _LastAttempts.Keys.Where(k => !activeIds.Contains(k))) _LastAttempts.TryRemove(id, out DateTime _);
+
+            DateTime now = DateTime.UtcNow;
+            List<ModelEndpoint> due = new List<ModelEndpoint>();
+            foreach (ModelEndpoint endpoint in active)
+            {
+                int interval = endpoint.HealthIntervalSeconds ?? defaultIntervalSeconds;
+                if (interval <= 0) continue;
+                DateTime last = endpoint.LastHealthUtc ?? endpoint.CreatedUtc;
+                // An attempt that failed before health could be recorded (an unreadable secret, for example) still counts.
+                if (_LastAttempts.TryGetValue(endpoint.Id, out DateTime attempted) && attempted > last) last = attempted;
+                DateTime next = last.AddSeconds(interval);
+                if (next <= now)
+                {
+                    due.Add(endpoint);
+                    next = now.AddSeconds(interval);
+                }
+                if (!result.NextDueUtc.HasValue || next < result.NextDueUtc.Value) result.NextDueUtc = next;
+            }
+
+            ParallelOptions options = new ParallelOptions { MaxDegreeOfParallelism = _HealthCheckConcurrency, CancellationToken = token };
+            await Parallel.ForEachAsync(due, options, async (endpoint, ct) =>
+            {
+                _LastAttempts[endpoint.Id] = DateTime.UtcNow;
+                await SweepOneAsync(endpoint, ct).ConfigureAwait(false);
+            }).ConfigureAwait(false);
+            result.Checked = due.Count;
+            return result;
+        }
+
+        /// <summary>
+        /// Check every active endpoint once, whatever its interval, and record its health (P6.6).
         /// </summary>
         /// <param name="token">Cancellation token.</param>
         /// <returns>Endpoints checked.</returns>
@@ -349,14 +412,7 @@ namespace Hugo.Server.Services
             foreach (ModelEndpoint endpoint in await _Database.ModelEndpoints.ListActiveAsync(token).ConfigureAwait(false))
             {
                 token.ThrowIfCancellationRequested();
-                try
-                {
-                    await CheckAsync(endpoint, ModelHealthSourceEnum.Sweep, token).ConfigureAwait(false);
-                }
-                catch (Exception e) when (e is not OperationCanceledException)
-                {
-                    _Logging.Warn("[Models] health check of endpoint " + endpoint.Id + " failed: " + SecretScrubber.Shared.Scrub(e.Message));
-                }
+                await SweepOneAsync(endpoint, token).ConfigureAwait(false);
                 checkedCount++;
             }
             return checkedCount;
@@ -365,6 +421,18 @@ namespace Hugo.Server.Services
         #endregion
 
         #region Private-Methods
+
+        private async Task SweepOneAsync(ModelEndpoint endpoint, CancellationToken token)
+        {
+            try
+            {
+                await CheckAsync(endpoint, ModelHealthSourceEnum.Sweep, token).ConfigureAwait(false);
+            }
+            catch (Exception e) when (e is not OperationCanceledException || !token.IsCancellationRequested)
+            {
+                _Logging.Warn("[Models] health check of endpoint " + endpoint.Id + " failed: " + SecretScrubber.Shared.Scrub(e.Message));
+            }
+        }
 
         private async Task<ModelValidationResult> CheckAsync(ModelEndpoint endpoint, ModelHealthSourceEnum source, CancellationToken token)
         {
@@ -389,6 +457,10 @@ namespace Hugo.Server.Services
             await _Database.ModelEndpointHealth.AddAsync(record, _HealthHistoryLimit, token).ConfigureAwait(false);
             if (result.Success && endpoint.Kind == ModelKindEnum.Embedding && result.Dimensions.HasValue && endpoint.EmbeddingDimensions != result.Dimensions)
             {
+                // The full update writes every column, so carry the health just recorded or it would be rolled back.
+                endpoint.HealthStatus = status;
+                endpoint.LastHealthUtc = DateTime.UtcNow;
+                endpoint.LastHealthMessage = stored;
                 endpoint.EmbeddingDimensions = result.Dimensions;
                 await _Database.ModelEndpoints.UpdateAsync(endpoint, token).ConfigureAwait(false);
             }
@@ -417,6 +489,7 @@ namespace Hugo.Server.Services
             if (request.MaxConcurrency.HasValue) endpoint.MaxConcurrency = request.MaxConcurrency.Value;
             if (request.TimeoutSeconds.HasValue) endpoint.TimeoutSeconds = request.TimeoutSeconds.Value;
             if (request.MaxRetries.HasValue) endpoint.MaxRetries = request.MaxRetries.Value;
+            if (request.HealthIntervalSeconds.HasValue) endpoint.HealthIntervalSeconds = request.HealthIntervalSeconds.Value < 0 ? null : request.HealthIntervalSeconds.Value;
             if (request.Active.HasValue) endpoint.Active = request.Active.Value;
         }
 

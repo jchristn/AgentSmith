@@ -90,7 +90,7 @@ These rules keep the plan honest:
 | 5 | Agent profiles, bindings, prompt templates, instruction composition | M1 | Complete | 23 / 23 |
 | 6 | Model endpoints and agent runtime (chat, streaming, approvals, conversations) | M1 | Complete | 25 / 25 |
 | 7 | Protocol surfaces: MCP, A2A, OpenAI-compatible, stdio CLI | M1 | Complete | 23 / 23 |
-| 8 | Dashboard | M1 | Complete | 67 / 67 |
+| 8 | Dashboard | M1 | Complete | 68 / 68 |
 | 9 | SDKs (C#, Python, JavaScript/TypeScript) | M1 | Complete | 14 / 14 |
 | 10 | Docker, testbed, and observability stack | M1 | Complete | 24 / 24 |
 | 11 | Documentation and Postman | M1 | Complete | 18 / 18 |
@@ -509,7 +509,7 @@ IDs are generated with `IdGenerator.Generate<Entity>Id()`, which wraps `new Pret
 | `binding_tool_rules` | `binding_id`, `tenant_id`, `tool_name`, `rule` (`Allow`, `Deny`, `RequireApproval`) |
 | `prompt_templates` | `tenant_id` (null for the global default layer), `template_key` (for example `persona.default`, `connector.ssh.instructions`, `system.safety`), `layer` (`Global`, `Tenant`), `content`, `current_version`, `description` |
 | `prompt_template_versions` | `template_id`, `version`, `content`, `edited_by`, `created_utc` (history and diff) |
-| `model_endpoints` | `tenant_id`, `name`, `kind` (`Inference`, `Embedding`), `provider` (`Ollama`, `OpenAI`, `OpenAICompatible`, `Anthropic`, `Gemini`, `AzureOpenAI`, `Bedrock`, `VertexAI`, `VoyageAI`), `base_url`, `model`, `api_key_secret_id`, `api_key_secret_field`, `region`, `deployment_name`, `api_version`, `context_window_tokens`, `max_output_tokens`, `supports_tools`, `supports_streaming`, `embedding_dimensions`, `max_concurrency`, `timeout_seconds`, `max_retries`, `health_status`, `last_health_utc`, `last_health_message` |
+| `model_endpoints` | `tenant_id`, `name`, `kind` (`Inference`, `Embedding`), `provider` (`Ollama`, `OpenAI`, `OpenAICompatible`, `Anthropic`, `Gemini`, `AzureOpenAI`, `Bedrock`, `VertexAI`, `VoyageAI`), `base_url`, `model`, `api_key_secret_id`, `api_key_secret_field`, `region`, `deployment_name`, `api_version`, `context_window_tokens`, `max_output_tokens`, `supports_tools`, `supports_streaming`, `embedding_dimensions`, `max_concurrency`, `timeout_seconds`, `max_retries`, `health_interval_seconds` (null inherits `Models.HealthIntervalSeconds`), `health_status`, `last_health_utc`, `last_health_message` |
 | `plugins` | `name`, `version`, `assembly_path`, `sha256`, `enabled`, `connector_types` (child table `plugin_connector_types`). This is global: system admins manage plugins. |
 
 ### 7.5 Runtime entities
@@ -1177,7 +1177,7 @@ Every redaction is replaced with `[redacted:<kind>]` and counted in `hugo_secret
 
 - **Provider coverage.** Model endpoints map to PolyPrompt clients through `ModelClientFactory` (Pneuma `ModelClientFactory` and Armada `ModelEndpointClientFactory`), covering Ollama, OpenAI, OpenAI-compatible, Anthropic, Gemini, Azure OpenAI, Bedrock, Vertex, and VoyageAI (embeddings).
 - **Validation.** `POST /v1.0/api/model-endpoints/{id}/validate` sends a tiny prompt (or embeds a short string) and records latency and, for embeddings, the dimension.
-- **Health.** A background sweep runs every `Models.HealthIntervalSeconds` (default 300) and records `health_status`.
+- **Health.** A background sweep checks each endpoint when its own `health_interval_seconds`, or else `Models.HealthIntervalSeconds` (default 300), has elapsed, and records `health_status`. A short interval keeps the model warm.
 - **Concurrency.** A per-endpoint gate (`max_concurrency`) and a circuit breaker apply.
 - **Profiles.** A profile picks an inference endpoint, with an optional fallback, and an optional embedding endpoint.
 - **Setup wizard.** The wizard requires one inference endpoint before chat is enabled. MCP raw-tool mode works without any model endpoint, because the caller's LLM drives.
@@ -2128,6 +2128,7 @@ Quality
 
 
 - [x] P8.67 Support multiple conversation deletion in dashboard Chat and confirm the exact chats/messages affected with the shared modal. | codex 2026-10-18 Chat sidebar selection, select-shown scope, copyable ID/title review, busy modal protection, partial-failure retry selection and current-chat navigation; Agents conversation table shares the same details. Existing per-record API authorization and running-turn conflict remain unchanged. All 12 catalogs, 362 unit tests, 22 browser cases (including five dedicated workflows), lint/build and desktop/phone modal review pass.
+- [x] P8.68 Per-endpoint keep-warm interval that overrides `Models.HealthIntervalSeconds`. *Accept:* model endpoints store a nullable `health_interval_seconds` (null inherits, 0 off, negative request value clears); the sweep checks each endpoint when it is due; the dashboard form and table, REST, three SDKs, Postman, and docs expose it. | claude 2026-12-29 Migration 13; `SweepDueAsync` with up to four concurrent checks; the embedding dimension update no longer rolls back the health it just recorded. All 12 catalogs translated. Patched vulnerable NuGet packages (YamlDotNet 18.1.2, System.Text.Json 10.0.16, Pkcs 10.0.16, Cbor 9.0.24) because the new advisories failed restore.
 
 ### Phase 9: SDKs (M1)
 

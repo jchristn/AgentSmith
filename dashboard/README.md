@@ -134,6 +134,8 @@ Create resource starts with a visible connector grid, with icons and names. Sear
 
 Editing a model endpoint opens only its definition and draft validation controls. Use **Health** in the row menu or click the status badge to open a separate read-only health modal. It summarizes the latest recorded checks with status, successful-check percentage, consecutive outcomes, a chronological histogram, timestamps, and the latest failure. Individual records are available under **Check details**. Refresh rereads saved health records without invoking the model. The percentage describes the checks shown, rather than time-based uptime.
 
+The endpoint form's **Keep-warm interval** (`healthIntervalSeconds`) overrides the server's `Models.HealthIntervalSeconds` for that endpoint. Blank inherits the server setting and is sent as `-1`, because the API treats an omitted value as unchanged; `0` turns scheduled checks off. The table has a matching column, hidden by default.
+
 ## Backend contract
 
 Identity and administration routes keep Garrison's tenant-scoped paths (`/v1.0/api/tenants/{tenantId}/users`). Hugo's

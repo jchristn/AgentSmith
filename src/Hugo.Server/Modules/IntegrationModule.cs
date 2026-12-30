@@ -282,14 +282,22 @@ namespace Hugo.Server.Modules
 
         private static async Task ModelHealthLoopAsync(ServerContext context, ModelEndpointService models, CancellationToken token)
         {
+            // Endpoints may override the interval, so wake when the next one is due, and at least every 15 seconds to pick
+            // up new endpoints and changed intervals.
+            double maxDelaySeconds = 15;
+            double delaySeconds = 5;
             while (!token.IsCancellationRequested)
             {
-                int interval = context.Settings.Models.HealthIntervalSeconds;
                 try
                 {
-                    await Task.Delay(TimeSpan.FromSeconds(interval <= 0 ? 60 : interval), token).ConfigureAwait(false);
-                    if (context.Settings.Models.HealthIntervalSeconds <= 0) continue;
-                    await HugoTracing.BackgroundAsync("models", "health", async ct => await models.SweepAsync(ct).ConfigureAwait(false) > 0, token).ConfigureAwait(false);
+                    await Task.Delay(TimeSpan.FromSeconds(delaySeconds), token).ConfigureAwait(false);
+                    delaySeconds = maxDelaySeconds;
+                    await HugoTracing.BackgroundAsync("models", "health", async ct =>
+                    {
+                        ModelHealthSweepResult result = await models.SweepDueAsync(context.Settings.Models.HealthIntervalSeconds, ct).ConfigureAwait(false);
+                        if (result.NextDueUtc.HasValue) delaySeconds = Math.Clamp((result.NextDueUtc.Value - DateTime.UtcNow).TotalSeconds, 1, maxDelaySeconds);
+                        return result.Checked > 0;
+                    }, token).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {

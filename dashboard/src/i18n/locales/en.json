@@ -1338,6 +1338,7 @@
         "baseUrl": "Base URL",
         "healthStatus": "Health",
         "lastHealthUtc": "Last checked",
+        "healthIntervalSeconds": "Keep-warm interval (seconds)",
         "id": "ID"
       },
       "fields": {
@@ -1358,8 +1359,13 @@
         "supportsStreaming": "Supports streaming",
         "maxConcurrency": "Maximum concurrent requests",
         "timeoutSeconds": "Timeout (seconds)",
-        "maxRetries": "Maximum retries"
+        "maxRetries": "Maximum retries",
+        "healthIntervalSeconds": "Keep-warm interval (seconds)"
       },
+      "hints": {
+        "healthIntervalSeconds": "Leave blank to use the server setting. 0 turns scheduled checks off."
+      },
+      "healthIntervalDefault": "Server default",
       "errors": {
         "baseUrl": "Enter a URL starting with http:// or https://."
       },
@@ -2863,6 +2869,7 @@
         "maxConcurrency": "How many requests Hugo sends to this endpoint at once.",
         "timeoutSeconds": "How long one model request may take before it fails.",
         "maxRetries": "How many times a failed request is retried before giving up.",
+        "healthIntervalSeconds": "How often Hugo sends this model a tiny request, which checks its health and keeps it loaded. Overrides the server-wide model health check interval. Ollama unloads idle models after 5 minutes by default, so 240 keeps one warm. Hosted providers may bill each request.",
         "healthStatus": "Result of the last validation or background health check.",
         "lastHealthUtc": "When the endpoint was last checked.",
         "sections": {

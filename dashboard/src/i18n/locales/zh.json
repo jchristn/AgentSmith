@@ -1337,6 +1337,7 @@
         "baseUrl": "基础 URL",
         "healthStatus": "健康状况",
         "lastHealthUtc": "上次检查",
+        "healthIntervalSeconds": "保持预热间隔（秒）",
         "id": "ID"
       },
       "fields": {
@@ -1357,8 +1358,13 @@
         "supportsStreaming": "支持流式传输",
         "maxConcurrency": "最大并发请求数",
         "timeoutSeconds": "超时（秒）",
-        "maxRetries": "最大重试次数"
+        "maxRetries": "最大重试次数",
+        "healthIntervalSeconds": "保持预热间隔（秒）"
       },
+      "hints": {
+        "healthIntervalSeconds": "留空则使用服务器设置。0 表示关闭定期检查。"
+      },
+      "healthIntervalDefault": "服务器默认值",
       "errors": {
         "baseUrl": "请输入以 http:// 或 https:// 开头的 URL。"
       },
@@ -2878,6 +2884,7 @@
         "maxConcurrency": "Hugo 同时向此端点发送的请求数。",
         "timeoutSeconds": "单个模型请求在失败前可持续的时长。",
         "maxRetries": "失败的请求在放弃前重试的次数。",
+        "healthIntervalSeconds": "Hugo 向此模型发送微小请求的频率，用于检查其健康状态并使其保持加载。覆盖服务器范围的模型健康检查间隔。Ollama 默认在模型空闲 5 分钟后将其卸载，因此设为 240 可保持模型预热。托管提供商可能会对每个请求收费。",
         "healthStatus": "上次验证或后台健康检查的结果。",
         "lastHealthUtc": "上次检查端点的时间。",
         "sections": {

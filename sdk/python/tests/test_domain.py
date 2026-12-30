@@ -273,6 +273,9 @@ def test_model_endpoints(client):
         updated = client.model_endpoints.update(endpoint.id, {"name": endpoint.name, "kind": "Inference", "provider": "Ollama",
                                                               "baseUrl": CLOSED, "model": "llama3", "maxConcurrency": 2})
         assert updated.max_concurrency == 2
+        assert updated.health_interval_seconds is None
+        assert client.model_endpoints.update(endpoint.id, {"healthIntervalSeconds": 240}).health_interval_seconds == 240
+        assert client.model_endpoints.update(endpoint.id, {"healthIntervalSeconds": -1}).health_interval_seconds is None
         assert any(e.id == endpoint.id for e in client.model_endpoints.list().objects)
         assert client.model_endpoints.health_history(endpoint.id) == []
         result = client.model_endpoints.validate(endpoint.id)

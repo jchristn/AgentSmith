@@ -204,6 +204,23 @@ namespace Hugo.Core.Models
         }
 
         /// <summary>
+        /// Seconds between background health checks of this endpoint, overriding Models.HealthIntervalSeconds. Each check
+        /// sends a tiny request, so an interval shorter than the provider's idle unload time keeps the model warm.
+        /// Null (the default) inherits the server setting; 0 turns scheduled checks off. Minimum 0, maximum 86400.
+        /// </summary>
+        public int? HealthIntervalSeconds
+        {
+            get
+            {
+                return _HealthIntervalSeconds;
+            }
+            set
+            {
+                _HealthIntervalSeconds = value.HasValue ? Math.Clamp(value.Value, 0, 86400) : null;
+            }
+        }
+
+        /// <summary>
         /// Health from the last check.
         /// </summary>
         public ModelHealthStatusEnum HealthStatus { get; set; } = ModelHealthStatusEnum.Unknown;
@@ -266,6 +283,7 @@ namespace Hugo.Core.Models
         private int _MaxConcurrency = 4;
         private int _TimeoutSeconds = 120;
         private int _MaxRetries = 2;
+        private int? _HealthIntervalSeconds = null;
         private DateTime _CreatedUtc = DateTime.UtcNow;
         private DateTime _LastUpdateUtc = DateTime.UtcNow;
 

@@ -44,6 +44,7 @@ namespace Test.Shared.Integration
                 string id = "integration-model-" + provider.ToString().ToLowerInvariant();
                 List<TestCaseDescriptor> cases = new List<TestCaseDescriptor>();
                 cases.Add(new TestCaseDescriptor(id, "endpoints", "Model endpoint CRUD, vault key references, validation, health sweep, and secret referrers (" + provider + ")", ct => EndpointsAsync(provider, ct)));
+                cases.Add(new TestCaseDescriptor(id, "health-interval", "Per-endpoint health interval overrides the server setting, turns off with 0, clears with a negative value, and drives the due sweep (" + provider + ")", ct => HealthIntervalAsync(provider, ct)));
                 cases.Add(new TestCaseDescriptor(id, "connector-model", "Tools call the profile's model through IConnectorModel with a per-call budget; RequiresModel tools hide without an endpoint (" + provider + ")", ct => ConnectorModelAsync(provider, ct)));
                 cases.Add(new TestCaseDescriptor(id, "agent-turn", "AgentRuntime turn through the real catalog, executor, pipeline, and an approval decided mid-turn (" + provider + ")", ct => AgentTurnAsync(provider, ct)));
                 suites.Add(new TestSuiteDescriptor(id, "Integration models and agent (" + provider + ")", cases));
@@ -59,6 +60,65 @@ namespace Test.Shared.Integration
         {
             Secret key = await rig.SecretAsync(name + "-key", SecretKindEnum.ApiToken, new Dictionary<string, string> { { "token", "stub-api-key-" + name } }, token).ConfigureAwait(false);
             return await HttpTestHelpers.SendAsync<ModelEndpoint>(rig.Anderson, HttpMethod.Post, "/v1.0/api/model-endpoints", new { name = name, provider = "OpenAICompatible", baseUrl = stub.BaseUrl, model = stub.ModelName, apiKeySecretId = key.Id, maxRetries = 0, timeoutSeconds = 30 }, 201, token).ConfigureAwait(false);
+        }
+
+        private static async Task HealthIntervalAsync(DatabaseTypeEnum provider, CancellationToken token)
+        {
+            using (StubLlmServer stub = new StubLlmServer())
+            {
+                stub.Script.DefaultResponse = StubLlmResponse.Message("pong");
+                // The server's own scheduler stays out of the way: inherited checks are off and overrides are long.
+                await using (IntegrationRig rig = await IntegrationRig.StartAsync(provider, s => s.Models.HealthIntervalSeconds = 0, token).ConfigureAwait(false))
+                {
+                    ModelEndpointService service = rig.Context.Get<ModelEndpointService>();
+                    ModelEndpoint endpoint = await EndpointAsync(rig, stub, "warm", token).ConfigureAwait(false);
+                    string path = "/v1.0/api/model-endpoints/" + endpoint.Id;
+                    Assert.True(endpoint.HealthIntervalSeconds == null, "inherits by default");
+                    ModelHealthSweepResult none = await service.SweepDueAsync(0, token).ConfigureAwait(false);
+                    Assert.True(none.Checked == 0 && none.NextDueUtc == null, "server setting 0 schedules nothing");
+                    ModelHealthSweepResult fresh = await service.SweepDueAsync(3600, token).ConfigureAwait(false);
+                    Assert.True(fresh.Checked == 0 && fresh.NextDueUtc > DateTime.UtcNow.AddSeconds(3000), "a new endpoint waits one interval");
+
+                    ModelEndpoint clamped = await HttpTestHelpers.SendAsync<ModelEndpoint>(rig.Anderson, HttpMethod.Put, path, new { healthIntervalSeconds = 999999 }, 200, token).ConfigureAwait(false);
+                    Assert.True(clamped.HealthIntervalSeconds == 86400, "maximum");
+                    ModelEndpoint unchanged = await HttpTestHelpers.SendAsync<ModelEndpoint>(rig.Anderson, HttpMethod.Put, path, new { maxConcurrency = 2 }, 200, token).ConfigureAwait(false);
+                    Assert.True(unchanged.HealthIntervalSeconds == 86400, "omitted leaves the override");
+
+                    // Age the endpoint past a 600 second override; the server default would not have it due.
+                    await HttpTestHelpers.SendAsync<ModelEndpoint>(rig.Anderson, HttpMethod.Put, path, new { healthIntervalSeconds = 0 }, 200, token).ConfigureAwait(false);
+                    ModelEndpoint aged = await service.ReadAsync(endpoint.TenantId, endpoint.Id, token).ConfigureAwait(false);
+                    aged.LastHealthUtc = DateTime.UtcNow.AddSeconds(-700);
+                    await rig.Context.Database.ModelEndpoints.UpdateAsync(aged, token).ConfigureAwait(false);
+                    Assert.Equal(0, (await service.SweepDueAsync(1, token).ConfigureAwait(false)).Checked, "0 turns checks off although the server setting is on");
+                    aged.HealthIntervalSeconds = 800;
+                    await rig.Context.Database.ModelEndpoints.UpdateAsync(aged, token).ConfigureAwait(false);
+                    Assert.Equal(0, (await service.SweepDueAsync(1, token).ConfigureAwait(false)).Checked, "a longer override wins over the server setting");
+                    aged.HealthIntervalSeconds = 600;
+                    await rig.Context.Database.ModelEndpoints.UpdateAsync(aged, token).ConfigureAwait(false);
+
+                    // Either this pass or the server's own scheduler runs the check; it must happen exactly once.
+                    await service.SweepDueAsync(0, token).ConfigureAwait(false);
+                    ModelHealthSweepResult again = await service.SweepDueAsync(0, token).ConfigureAwait(false);
+                    Assert.True(again.Checked == 0 && again.NextDueUtc.HasValue, "not due again until the interval elapses");
+                    List<ModelEndpointHealthRecord> history = await HttpTestHelpers.SendAsync<List<ModelEndpointHealthRecord>>(rig.Anderson, HttpMethod.Get, path + "/health-history", null, 200, token).ConfigureAwait(false);
+                    Assert.True(history.Count == 1 && history[0].Source == ModelHealthSourceEnum.Sweep, "one sweep check recorded, found " + history.Count);
+                    Assert.True(stub.ChatRequests.Any(), "the check reached the model");
+
+                    ModelEndpoint cleared = await HttpTestHelpers.SendAsync<ModelEndpoint>(rig.Anderson, HttpMethod.Put, path, new { healthIntervalSeconds = -1 }, 200, token).ConfigureAwait(false);
+                    Assert.True(cleared.HealthIntervalSeconds == null, "a negative value clears the override");
+
+                    // The background scheduler itself honors a short override while the server setting is 0.
+                    await HttpTestHelpers.SendAsync<ModelEndpoint>(rig.Anderson, HttpMethod.Put, path, new { healthIntervalSeconds = 1 }, 200, token).ConfigureAwait(false);
+                    int count = history.Count;
+                    DateTime deadline = DateTime.UtcNow.AddSeconds(40);
+                    while (count < 3 && DateTime.UtcNow < deadline)
+                    {
+                        await Task.Delay(500, token).ConfigureAwait(false);
+                        count = (await HttpTestHelpers.SendAsync<List<ModelEndpointHealthRecord>>(rig.Anderson, HttpMethod.Get, path + "/health-history", null, 200, token).ConfigureAwait(false)).Count;
+                    }
+                    Assert.True(count >= 3, "the scheduler repeats checks on the endpoint's interval, found " + count);
+                }
+            }
         }
 
         private static async Task EndpointsAsync(DatabaseTypeEnum provider, CancellationToken token)

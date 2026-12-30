@@ -106,3 +106,7 @@ Schema migration 11 adds nullable profile branding and message feedback columns 
 ## Prompt document migration
 
 Migration 12 adds reusable document metadata, immutable revision rows, agent attachments and a profile document-set version. Existing agents have no attachments and retain their prior instructions. Existing database backups include document content; container filesystems need no document volume. Test upgrades against a restored backup before production. An old binary must not downgrade a newer schema; use a pre-upgrade database backup with the previous image when a binary rollback is unsupported. See [Agent prompt documents](AGENT_DOCUMENTS.md).
+
+## Model endpoint keep-warm interval
+
+Migration 13 adds a nullable `health_interval_seconds` column to model endpoints on SQLite and PostgreSQL. Existing endpoints inherit `Models.HealthIntervalSeconds`, so their interval does not change. The interval now counts from the endpoint's last recorded check, so an endpoint that is overdue when the server starts is checked within seconds instead of one full interval later.

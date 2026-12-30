@@ -1345,6 +1345,7 @@
         "baseUrl": "URL base",
         "healthStatus": "Estado",
         "lastHealthUtc": "Última comprobación",
+        "healthIntervalSeconds": "Intervalo para mantener activo (segundos)",
         "id": "ID"
       },
       "fields": {
@@ -1365,8 +1366,13 @@
         "supportsStreaming": "Admite streaming",
         "maxConcurrency": "Máximo de solicitudes simultáneas",
         "timeoutSeconds": "Tiempo de espera (segundos)",
-        "maxRetries": "Máximo de reintentos"
+        "maxRetries": "Máximo de reintentos",
+        "healthIntervalSeconds": "Intervalo para mantener activo (segundos)"
       },
+      "hints": {
+        "healthIntervalSeconds": "Déjelo en blanco para usar la configuración del servidor. 0 desactiva las comprobaciones programadas."
+      },
+      "healthIntervalDefault": "Valor del servidor",
       "errors": {
         "baseUrl": "Introduzca una URL que empiece por http:// o https://."
       },
@@ -2898,6 +2904,7 @@
         "maxConcurrency": "Cuántas solicitudes envía Hugo a la vez a este endpoint.",
         "timeoutSeconds": "Cuánto puede tardar una solicitud al modelo antes de fallar.",
         "maxRetries": "Cuántas veces se reintenta una solicitud fallida antes de desistir.",
+        "healthIntervalSeconds": "Cada cuánto envía Hugo a este modelo una solicitud mínima, que comprueba su estado y lo mantiene cargado. Reemplaza el intervalo de comprobación de modelos de todo el servidor. Ollama descarga los modelos inactivos a los 5 minutos de forma predeterminada, así que 240 mantiene el modelo activo. Los proveedores alojados pueden cobrar cada solicitud.",
         "healthStatus": "Resultado de la última validación o comprobación de estado en segundo plano.",
         "lastHealthUtc": "Cuándo se comprobó el endpoint por última vez.",
         "sections": {

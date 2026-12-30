@@ -110,6 +110,12 @@ namespace Hugo.Sdk.Models
         public int MaxRetries { get; set; } = 0;
 
         /// <summary>
+        /// Seconds between background health checks (keep-warm requests), overriding the server's
+        /// Models.HealthIntervalSeconds. Null inherits the server setting; 0 means scheduled checks are off.
+        /// </summary>
+        public int? HealthIntervalSeconds { get; set; } = null;
+
+        /// <summary>
         /// Unknown, Healthy, or Unhealthy.
         /// </summary>
         public string? HealthStatus { get; set; } = null;
