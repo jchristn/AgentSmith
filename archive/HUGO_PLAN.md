@@ -110,7 +110,9 @@ Milestones:
 | **M3: Measured** | Benchmark suite, CI gate, round 0 results. | 15 |
 | **M4: 1.0** | Security review, simulated user testing, upgrade path, release process. | 16 |
 
-### Current state and where to pick up (updated 2026-10-18)
+### Current state and where to pick up (updated 2026-12-29)
+
+- Per-endpoint keep-warm interval published 2026-12-29 (source `278f550`, P8.68). Migration 13 adds the nullable override; existing endpoints inherit `Models.HealthIntervalSeconds`. SQLite and PostgreSQL suites, 363 dashboard unit tests, and all three live SDK harnesses pass. Known failures that predate this change: two CLI version tests expect `0.1.0`, the version mirrors disagree with `0.1.1-alpha`, and the phone tap-target browser test finds a 23px button in chat. Images `v0.1.0`/`latest` verified AMD64/ARM64: server `sha256:f5d29282ec06b5945a99563a72a07677f2f4755d54aa87b45b6cbaf4f76963e8`, dashboard `sha256:1cea0d1147b3d8e3e79afb0e695d52fcfb91720f9fe072b9625342ad2a54efef`.
 
 - Chat selection layout corrected 2026-10-18 (source `f5fc84d`, P8.67): scoped 16px checkbox sizing prevents the global full-width input rule from squeezing out titles. Long-name geometry and visual checks cover desktop/phone widths in light/dark themes. Eight browser cases pass; six also pass against the healthy published container. Dashboard `v0.1.0`/`latest` verified AMD64/ARM64 at `sha256:0bab6bf906e1176241f7376a22bbee082a929cf47d4190532ed553afcd43f977`. [Verification](../user-testing/CONVERSATION_DELETE_2026-10-18.md).
 
